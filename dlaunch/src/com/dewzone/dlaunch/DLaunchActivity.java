@@ -3,10 +3,12 @@ package com.dewzone.dlaunch;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.WallpaperManager;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -58,6 +60,10 @@ public class DLaunchActivity extends Activity {
     public PrefsManager prefs;
     private final List<AppItem> allApps = new ArrayList<AppItem>();
     private final List<AppItem> favoriteApps = new ArrayList<AppItem>();
+
+    public List<AppItem> getAllApps() {
+        return allApps;
+    }
 
     private FrameLayout appRoot;
     private ImageView wallpaperView;
@@ -114,6 +120,13 @@ public class DLaunchActivity extends Activity {
     private boolean isScreensaverActive = false;
     private final Runnable screensaverRunnable = new ScreensaverTimerRunnable(this);
 
+    // OLED Anti-Burn-in Protection Drift Engine
+    private final Handler screensaverDriftHandler = new Handler(Looper.getMainLooper());
+    private final Runnable screensaverDriftRunnable = new ScreensaverDriftRunnable(this);
+
+    // Live Dynamic Time & Date Broadcast Receiver
+    private BroadcastReceiver timeTickReceiver;
+
     private int calculatedColumns = 5;
     private float density = 1.0f;
     private View currentlyFocusedTile = null;
@@ -146,6 +159,10 @@ public class DLaunchActivity extends Activity {
         applyThemeAndAccent();
         calculateOptimalColumns();
         loadAndDisplayApps();
+        setupTimeTickReceiver();
+        if (savedInstanceState == null) {
+            handleOpenOnStart();
+        }
     }
 
     @Override
@@ -204,6 +221,39 @@ public class DLaunchActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         screensaverHandler.removeCallbacks(screensaverRunnable);
+        screensaverDriftHandler.removeCallbacks(screensaverDriftRunnable);
+        if (timeTickReceiver != null) {
+            try {
+                unregisterReceiver(timeTickReceiver);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void setupTimeTickReceiver() {
+        if (timeTickReceiver != null) return;
+        timeTickReceiver = new TimeTickReceiver(this);
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_TIME_TICK);
+        filter.addAction(Intent.ACTION_TIME_CHANGED);
+        filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        filter.addAction(Intent.ACTION_DATE_CHANGED);
+        registerReceiver(timeTickReceiver, filter);
+    }
+
+    private void handleOpenOnStart() {
+        String target = prefs.getOpenOnStart();
+        if (target == null || target.trim().isEmpty()) return;
+        if ("inputs".equalsIgnoreCase(target)) {
+            new Handler(Looper.getMainLooper()).postDelayed(new LaunchInputsRunnable(this), 600L);
+        } else {
+            try {
+                Intent launchIntent = getPackageManager().getLaunchIntentForPackage(target);
+                if (launchIntent != null) {
+                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(launchIntent);
+                }
+            } catch (Throwable ignored) {}
+        }
     }
 
     private void initViews() {
@@ -336,41 +386,21 @@ public class DLaunchActivity extends Activity {
         }
 
         // 2. Brand & Header Accents
-        boolean isHalloween = "halloween".equalsIgnoreCase(theme) || "haunted".equalsIgnoreCase(theme);
-        if (isHalloween) {
-            if (brandLetter != null) {
-                brandLetter.setText("🎃 ");
-                brandLetter.setTextColor(accentColor);
-            }
-            if (brandTitle != null) {
-                brandTitle.setText("Spooky TV");
-            }
-            if (tvInputsLabel != null) {
-                tvInputsLabel.setText("🦇 Inputs");
-            }
-            if (tvWifiLabel != null) {
-                tvWifiLabel.setText("📶 Wi-Fi");
-            }
-            if (tvSettingsLabel != null) {
-                tvSettingsLabel.setText("👻 Settings");
-            }
-        } else {
-            if (brandLetter != null) {
-                brandLetter.setText("D");
-                brandLetter.setTextColor(accentColor);
-            }
-            if (brandTitle != null) {
-                brandTitle.setText("Launch");
-            }
-            if (tvInputsLabel != null) {
-                tvInputsLabel.setText(R.string.btn_inputs);
-            }
-            if (tvWifiLabel != null) {
-                tvWifiLabel.setText(R.string.btn_wifi);
-            }
-            if (tvSettingsLabel != null) {
-                tvSettingsLabel.setText(R.string.btn_settings);
-            }
+        if (brandLetter != null) {
+            brandLetter.setText("✦");
+            brandLetter.setTextColor(accentColor);
+        }
+        if (brandTitle != null) {
+            brandTitle.setText("DLaunch");
+        }
+        if (tvInputsLabel != null) {
+            tvInputsLabel.setText(R.string.btn_inputs);
+        }
+        if (tvWifiLabel != null) {
+            tvWifiLabel.setText(R.string.btn_wifi);
+        }
+        if (tvSettingsLabel != null) {
+            tvSettingsLabel.setText(R.string.btn_settings);
         }
 
         if (labelAllApps != null) {
@@ -495,27 +525,20 @@ public class DLaunchActivity extends Activity {
     private void updateGreetingAndDate() {
         Calendar cal = Calendar.getInstance();
         int hour = cal.get(Calendar.HOUR_OF_DAY);
-        String theme = prefs.getTheme();
-        boolean isHalloween = "halloween".equalsIgnoreCase(theme) || "haunted".equalsIgnoreCase(theme);
 
         if (greetingView != null) {
-            if (isHalloween) {
-                greetingView.setText("🎃 HAPPY HALLOWEEN");
-                greetingView.setTextColor(prefs.getAccentColor());
+            String greeting;
+            if (hour >= 5 && hour < 12) {
+                greeting = "GOOD MORNING";
+            } else if (hour >= 12 && hour < 17) {
+                greeting = "GOOD AFTERNOON";
+            } else if (hour >= 17 && hour < 22) {
+                greeting = "GOOD EVENING";
             } else {
-                String greeting;
-                if (hour >= 5 && hour < 12) {
-                    greeting = "GOOD MORNING";
-                } else if (hour >= 12 && hour < 17) {
-                    greeting = "GOOD AFTERNOON";
-                } else if (hour >= 17 && hour < 22) {
-                    greeting = "GOOD EVENING";
-                } else {
-                    greeting = "LATE NIGHT TV";
-                }
-                greetingView.setText(greeting);
-                greetingView.setTextColor(Color.parseColor("#A0CBD5E1"));
+                greeting = "LATE NIGHT TV";
             }
+            greetingView.setText(greeting);
+            greetingView.setTextColor(Color.parseColor("#A0CBD5E1"));
         }
 
         if (dateView != null) {
@@ -1254,12 +1277,7 @@ public class DLaunchActivity extends Activity {
             screensaverDate.setText(sdf.format(new Date()));
         }
         if (screensaverSubtitle != null) {
-            boolean isHalloween = "halloween".equalsIgnoreCase(prefs.getTheme()) || "haunted".equalsIgnoreCase(prefs.getTheme());
-            if (isHalloween) {
-                screensaverSubtitle.setText("🎃 Whispering Shadows • Happy Halloween");
-            } else {
-                screensaverSubtitle.setText("Calm Ambient Mode");
-            }
+            screensaverSubtitle.setText("Tranquil Ambient Mode • OLED Burn-in Protection");
             screensaverSubtitle.setTextColor(prefs.getAccentColor());
         }
 
@@ -1280,11 +1298,24 @@ public class DLaunchActivity extends Activity {
             screensaverLayout.setVisibility(View.VISIBLE);
             screensaverLayout.animate().alpha(1f).setDuration(450).start();
         }
+
+        // Start OLED Anti-Burn-in floating drift
+        screensaverDriftHandler.removeCallbacks(screensaverDriftRunnable);
+        screensaverDriftHandler.postDelayed(screensaverDriftRunnable, 15000L);
     }
 
     public void hideScreensaver() {
         if (!isScreensaverActive) return;
         isScreensaverActive = false;
+
+        // Stop OLED drift and smoothly reset position
+        screensaverDriftHandler.removeCallbacks(screensaverDriftRunnable);
+        if (screensaverLayout != null) {
+            View content = screensaverLayout.findViewById(R.id.screensaver_content);
+            if (content != null) {
+                content.animate().translationX(0).translationY(0).setDuration(250).start();
+            }
+        }
 
         View header = findViewById(R.id.header_bar);
         if (header != null) {
@@ -1636,6 +1667,59 @@ public class DLaunchActivity extends Activity {
             titleView.setText(newLabel);
             titleView.setTranslationX(10f * density);
             titleView.animate().alpha(1f).translationX(0f).setDuration(160).start();
+        }
+    }
+
+    public void performScreensaverDrift() {
+        if (!isScreensaverActive || screensaverLayout == null) return;
+        View content = screensaverLayout.findViewById(R.id.screensaver_content);
+        if (content != null) {
+            float maxShiftX = 40f * density;
+            float maxShiftY = 24f * density;
+            float targetX = (float) ((Math.random() * 2.0 - 1.0) * maxShiftX);
+            float targetY = (float) ((Math.random() * 2.0 - 1.0) * maxShiftY);
+            content.animate()
+                .translationX(targetX)
+                .translationY(targetY)
+                .setDuration(2200)
+                .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+                .start();
+        }
+        screensaverDriftHandler.postDelayed(screensaverDriftRunnable, 30000L);
+    }
+
+    private static class ScreensaverDriftRunnable implements Runnable {
+        private final DLaunchActivity activity;
+        ScreensaverDriftRunnable(DLaunchActivity activity) {
+            this.activity = activity;
+        }
+        @Override
+        public void run() {
+            activity.performScreensaverDrift();
+        }
+    }
+
+    private static class TimeTickReceiver extends BroadcastReceiver {
+        private final DLaunchActivity activity;
+        TimeTickReceiver(DLaunchActivity activity) {
+            this.activity = activity;
+        }
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            activity.updateGreetingAndDate();
+        }
+    }
+
+    private static class LaunchInputsRunnable implements Runnable {
+        private final DLaunchActivity activity;
+        LaunchInputsRunnable(DLaunchActivity activity) {
+            this.activity = activity;
+        }
+        @Override
+        public void run() {
+            if (!activity.isFinishing()) {
+                activity.launchInputs();
+            }
         }
     }
 }

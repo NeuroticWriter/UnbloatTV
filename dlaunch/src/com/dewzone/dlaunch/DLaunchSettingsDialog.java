@@ -141,18 +141,28 @@ public class DLaunchSettingsDialog {
             wpBadge = "Custom Photo";
         } else {
             String theme = prefs.getTheme();
-            if ("halloween".equalsIgnoreCase(theme) || "haunted".equalsIgnoreCase(theme)) wpBadge = "Haunted Twilight";
-            else if ("ocean".equalsIgnoreCase(theme) || "liquid_ocean".equalsIgnoreCase(theme)) wpBadge = "Liquid Ocean";
+            if ("ocean".equalsIgnoreCase(theme) || "liquid_ocean".equalsIgnoreCase(theme)) wpBadge = "Liquid Ocean";
+            else if ("oled".equalsIgnoreCase(theme)) wpBadge = "Onyx OLED";
             else if ("liquid_nebula".equalsIgnoreCase(theme) || "nebula".equalsIgnoreCase(theme)) wpBadge = "Liquid Nebula";
-            else if ("liquid_aurora".equalsIgnoreCase(theme) || "aurora".equalsIgnoreCase(theme)) wpBadge = "Liquid Aurora";
+            else if ("liquid_aurora".equalsIgnoreCase(theme) || "aurora".equalsIgnoreCase(theme)) wpBadge = "Boreal Aurora";
             else if ("liquid_sunset".equalsIgnoreCase(theme) || "sunset".equalsIgnoreCase(theme)) wpBadge = "Liquid Sunset";
             else if ("obsidian".equalsIgnoreCase(theme)) wpBadge = "Obsidian";
-            else if ("oled".equalsIgnoreCase(theme)) wpBadge = "OLED Black";
+            else if ("halloween".equalsIgnoreCase(theme) || "haunted".equalsIgnoreCase(theme)) wpBadge = "Seasonal Twilight";
             else wpBadge = theme;
         }
 
         int screensaverTimeout = prefs.getScreensaverTimeout();
-        String screensaverBadge = (screensaverTimeout <= 0) ? "Disabled" : (screensaverTimeout + " min");
+        String screensaverBadge = (screensaverTimeout <= 0) ? "Disabled" : (screensaverTimeout + " min (OLED Safe)");
+
+        String openOnStart = prefs.getOpenOnStart();
+        String openOnStartBadge;
+        if (openOnStart == null || openOnStart.trim().isEmpty()) {
+            openOnStartBadge = "DLaunch Home";
+        } else if ("inputs".equalsIgnoreCase(openOnStart)) {
+            openOnStartBadge = "TV Inputs";
+        } else {
+            openOnStartBadge = openOnStart;
+        }
 
         String colBadge = prefs.getColumnCount() == 0 ? "Auto" : (prefs.getColumnCount() + " Cols");
         String labelsBadge = prefs.isShowLabels() ? "Shown" : "Hidden";
@@ -162,7 +172,8 @@ public class DLaunchSettingsDialog {
         View firstRow = addSettingRow(list, "🏠", "Set as Default TV Launcher", "Official TV Home selector & 1-Click permanent ADB lock", defaultBadge, new MainRowClickListener(this, 0));
         addSettingRow(list, "🎨", "Neon Accent Color", "Electric neon contours for remote focus & highlights", getAccentColorName(prefs.getAccentColor()), new MainRowClickListener(this, 1));
         addSettingRow(list, "🌊", "Liquid Wallpaper & Themes", "Calm oceanic abyss, cosmic nebula & custom photos", wpBadge, new MainRowClickListener(this, 2));
-        addSettingRow(list, "🌙", "Calm Ambient Screensaver", "Tranquil floating clock & peaceful ambient relax mode", screensaverBadge, new MainRowClickListener(this, 3));
+        addSettingRow(list, "🚀", "Open on TV Boot / Start", "Directly launch an app or TV input when TV turns on", openOnStartBadge, new MainRowClickListener(this, 11));
+        addSettingRow(list, "🌙", "Calm Ambient Screensaver", "Tranquil floating clock with active OLED anti-burn-in drift", screensaverBadge, new MainRowClickListener(this, 3));
         addSettingRow(list, "🌘", "Wallpaper Dimming Filter", "Contrast overlay for text & squircle card readability", prefs.getWallpaperDim() + "%", new MainRowClickListener(this, 4));
         addSettingRow(list, "🪟", "Card Transparency & Style", "Frosted glass, ultra glass, or solid cards", prefs.getCardTransparency(), new MainRowClickListener(this, 5));
         addSettingRow(list, "📐", "Grid Column Layout", "Adaptive sizing or custom columns per row", colBadge, new MainRowClickListener(this, 6));
@@ -247,15 +258,15 @@ public class DLaunchSettingsDialog {
         String currentWp = prefs.getWallpaperMode();
         String currentTheme = prefs.getTheme();
 
-        View first = addSettingRow(list, "🎃", "Haunted Twilight (Halloween)", "Spooky obsidian purple & jack-o'-lantern mist", ("gradient".equals(currentWp) && ("halloween".equals(currentTheme) || "haunted".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "halloween", dialog));
-        addSettingRow(list, "🌊", "Liquid Ocean (Default)", "Calm deep sapphire abyss with liquid lighting", ("gradient".equals(currentWp) && ("ocean".equals(currentTheme) || "liquid_ocean".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "ocean", dialog));
+        View first = addSettingRow(list, "🌊", "Liquid Ocean (Default)", "Calm deep sapphire abyss with liquid lighting", ("gradient".equals(currentWp) && ("ocean".equals(currentTheme) || "liquid_ocean".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "ocean", dialog));
+        addSettingRow(list, "🌑", "Onyx OLED (True Black)", "Zero light emissions, ultimate contrast & battery efficiency", ("gradient".equals(currentWp) && "oled".equals(currentTheme)) ? "Active" : "", new ThemeClickListener(this, "oled", dialog));
         addSettingRow(list, "🌌", "Liquid Nebula", "Cosmic twilight indigo & obsidian calm", ("gradient".equals(currentWp) && ("nebula".equals(currentTheme) || "liquid_nebula".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "liquid_nebula", dialog));
-        addSettingRow(list, "🌲", "Liquid Aurora", "Serene teal & boreal emerald abyss", ("gradient".equals(currentWp) && ("aurora".equals(currentTheme) || "liquid_aurora".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "liquid_aurora", dialog));
+        addSettingRow(list, "🌲", "Boreal Aurora", "Serene teal & boreal emerald abyss", ("gradient".equals(currentWp) && ("aurora".equals(currentTheme) || "liquid_aurora".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "liquid_aurora", dialog));
         addSettingRow(list, "🌅", "Liquid Sunset", "Peaceful dusk horizon & plum amethyst", ("gradient".equals(currentWp) && ("sunset".equals(currentTheme) || "liquid_sunset".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "liquid_sunset", dialog));
         addSettingRow(list, "⬛", "Liquid Obsidian", "Sleek obsidian slate with glass depth", ("gradient".equals(currentWp) && "obsidian".equals(currentTheme)) ? "Active" : "", new ThemeClickListener(this, "obsidian", dialog));
-        addSettingRow(list, "🌑", "True Black OLED", "Zero light emissions & perfect contrast", ("gradient".equals(currentWp) && "oled".equals(currentTheme)) ? "Active" : "", new ThemeClickListener(this, "oled", dialog));
         addSettingRow(list, "🖼️", "Android System Wallpaper", "Live wallpaper from connected TV system", "system".equals(currentWp) ? "Active" : "", new SystemWpClickListener(this, dialog));
         addSettingRow(list, "📁", "Custom Photo Wallpaper", "Load photo from USB or /sdcard/wallpaper.jpg", "custom".equals(currentWp) ? "Active" : "", new CustomWpMenuClickListener(this, dialog));
+        addSettingRow(list, "🍂", "Seasonal Twilight", "Warm amber & twilight mist (holiday mode)", ("gradient".equals(currentWp) && ("halloween".equals(currentTheme) || "haunted".equals(currentTheme))) ? "Active" : "", new ThemeClickListener(this, "halloween", dialog));
 
         dialog.show();
         if (first != null) first.requestFocus();
@@ -391,6 +402,30 @@ public class DLaunchSettingsDialog {
         }
     }
 
+    public void showOpenOnStartDialog() {
+        Dialog dialog = createGlassDialog("Open on TV Boot / Start", "Choose what launches when your TV powers on");
+        LinearLayout list = (LinearLayout) dialog.findViewById(R.id.settings_list_container);
+        if (list == null) return;
+
+        String current = prefs.getOpenOnStart();
+        boolean isDefaultHome = (current == null || current.trim().isEmpty());
+
+        View first = addSettingRow(list, "🏠", "DLaunch Home Screen (Default)", "Show clean minimalist dashboard on boot", isDefaultHome ? "Selected" : "", new OpenOnStartClickListener(this, "", dialog));
+        addSettingRow(list, "📺", "TV Inputs Switcher", "Open HDMI & AV port selector automatically", "inputs".equalsIgnoreCase(current) ? "Selected" : "", new OpenOnStartClickListener(this, "inputs", dialog));
+
+        List<AppItem> apps = activity.getAllApps();
+        if (apps != null) {
+            for (final AppItem app : apps) {
+                if (prefs.isHidden(app.getPackageName())) continue;
+                boolean isSelected = app.getPackageName().equals(current);
+                addSettingRow(list, "📱", app.getLabel(), app.getPackageName(), isSelected ? "Selected" : "", new OpenOnStartClickListener(this, app.getPackageName(), dialog));
+            }
+        }
+
+        dialog.show();
+        if (first != null) first.requestFocus();
+    }
+
     public static boolean isDefaultHome(Context context) {
         try {
             Intent intent = new Intent(Intent.ACTION_MAIN);
@@ -444,6 +479,7 @@ public class DLaunchSettingsDialog {
                 case 8: parent.toggleFavorites(); break;
                 case 9: parent.showHiddenAppsDialog(); break;
                 case 10: parent.launchSystemSettings(); break;
+                case 11: parent.showOpenOnStartDialog(); break;
             }
         }
     }
@@ -665,6 +701,26 @@ public class DLaunchSettingsDialog {
             Toast.makeText(parent.activity, "All apps unhidden", Toast.LENGTH_SHORT).show();
             parent.activity.loadAndDisplayApps();
             dialog.dismiss();
+        }
+    }
+
+    private static class OpenOnStartClickListener implements View.OnClickListener {
+        private final DLaunchSettingsDialog parent;
+        private final String target;
+        private final Dialog dialog;
+
+        OpenOnStartClickListener(DLaunchSettingsDialog parent, String target, Dialog dialog) {
+            this.parent = parent;
+            this.target = target;
+            this.dialog = dialog;
+        }
+
+        @Override
+        public void onClick(View v) {
+            parent.prefs.setOpenOnStart(target);
+            dialog.dismiss();
+            String label = (target == null || target.trim().isEmpty()) ? "DLaunch Home" : ("inputs".equalsIgnoreCase(target) ? "TV Inputs" : target);
+            Toast.makeText(parent.activity, "Startup preference: " + label, Toast.LENGTH_SHORT).show();
         }
     }
 }

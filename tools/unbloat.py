@@ -701,6 +701,37 @@ def action_install_dlaunch(adb: ADB, profiler: TVProfiler, auto_confirm: bool = 
     else:
         print(f"  {Colors.RED}✗ DLaunch installation failed: {res}{Colors.RESET}")
 
+# --- Instant DLaunch Theme Switching Engine ---
+def action_set_theme(adb: ADB, theme_name: Optional[str] = None):
+    print(f"\n{Colors.BOLD}{Colors.CYAN}--- DLaunch Visual Theme Engine ---{Colors.RESET}")
+    themes = {
+        "1": ("ocean", "Liquid Ocean (Default)", "Calm deep sapphire abyss with liquid reflections"),
+        "2": ("oled", "Onyx OLED (True Black)", "Zero light emissions, ultimate contrast & battery efficiency"),
+        "3": ("nebula", "Liquid Nebula", "Cosmic twilight indigo & obsidian calm"),
+        "4": ("aurora", "Boreal Aurora", "Serene teal & boreal emerald abyss"),
+        "5": ("sunset", "Liquid Sunset", "Peaceful dusk horizon & plum amethyst"),
+        "6": ("obsidian", "Liquid Obsidian", "Sleek obsidian slate with glass depth"),
+        "7": ("halloween", "Seasonal Twilight", "Warm amber & twilight mist (holiday mode)"),
+    }
+    
+    selected_theme = theme_name
+    if not selected_theme:
+        print("Select a visual style for DLaunch:")
+        for key, (t_id, t_name, t_desc) in themes.items():
+            print(f"  [{key}] {t_name} — {t_desc}")
+        choice = input(f"\nChoose theme (1-{len(themes)}) [Default: 1]: ").strip() or "1"
+        if choice in themes:
+            selected_theme = themes[choice][0]
+        else:
+            selected_theme = "ocean"
+            
+    print(f"Switching DLaunch theme to: {selected_theme}...")
+    res = adb.shell(f"am start -n com.dewzone.dlaunch/.DLaunchActivity --es set_theme {selected_theme}")
+    if "Error" not in res:
+        print(f"  {Colors.GREEN}✓ DLaunch theme successfully updated to '{selected_theme}'!{Colors.RESET}")
+    else:
+        print(f"  {Colors.YELLOW}Command dispatched (Status: {res.strip()}){Colors.RESET}")
+
 # --- SmartTube Auto-Installer ---
 def action_install_smarttube(adb: ADB, profiler: TVProfiler):
     print(f"\n{Colors.BOLD}{Colors.CYAN}--- Install SmartTube (Ad-Free YouTube Client) ---{Colors.RESET}")
@@ -891,6 +922,7 @@ Examples:
     parser.add_argument("--dns", choices=["adguard", "quad9", "off"], help="Configure system-wide Private DNS ad-blocker")
     parser.add_argument("--smarttube", action="store_true", help="Download and install architecture-matched SmartTube")
     parser.add_argument("--dlaunch", action="store_true", help="Install DLaunch (Auto-Adjusting Minimalist TV Launcher)")
+    parser.add_argument("--theme", choices=["ocean", "oled", "nebula", "aurora", "sunset", "obsidian", "halloween"], help="Switch DLaunch visual theme instantly over ADB")
     parser.add_argument("--restore", action="store_true", help="Restore all disabled packages and reset animation scales")
     parser.add_argument("--export-profile", action="store_true", help="Export current TV hardware profile to profiles/ for community showcase")
     parser.add_argument("--status", action="store_true", help="Display hardware profile and memory metrics then exit")
@@ -911,7 +943,7 @@ Examples:
         profiler.print_summary()
         sys.exit(0)
 
-    has_cli_action = any([args.auto, args.debloat, args.freeze, args.aot, args.dns, args.smarttube, args.dlaunch, args.restore, args.export_profile])
+    has_cli_action = any([args.auto, args.debloat, args.freeze, args.aot, args.dns, args.smarttube, args.dlaunch, args.theme, args.restore, args.export_profile])
 
     if has_cli_action:
         profiler.print_summary()
@@ -934,6 +966,8 @@ Examples:
                 action_install_smarttube(adb, profiler)
             if args.dlaunch:
                 action_install_dlaunch(adb, profiler, auto_confirm=args.yes)
+            if args.theme:
+                action_set_theme(adb, theme_name=args.theme)
             if args.restore:
                 action_restore(adb, profiler, auto_confirm=args.yes)
             if args.export_profile:
@@ -951,13 +985,14 @@ Examples:
         print(f"  {Colors.BOLD}[4]{Colors.RESET} 🏎️ Ahead-Of-Time (AOT) Machine Code Compilation")
         print(f"  {Colors.BOLD}[5]{Colors.RESET} 🛡️ System-Wide Ad-Blocker (Private DNS)")
         print(f"  {Colors.BOLD}[6]{Colors.RESET} 🚀 {Colors.CYAN}Install DLaunch{Colors.RESET} (Auto-Adjusting Minimalist TV Launcher)")
-        print(f"  {Colors.BOLD}[7]{Colors.RESET} 📺 Install SmartTube (Ad-Free YouTube with SponsorBlock)")
-        print(f"  {Colors.BOLD}[8]{Colors.RESET} 🔍 Rescan TV Hardware & Health Score")
-        print(f"  {Colors.BOLD}[9]{Colors.RESET} 🔄 Factory Restoration & Safety Recovery")
-        print(f"  {Colors.BOLD}[10]{Colors.RESET} 📤 Export TV Profile (Share with Community)")
+        print(f"  {Colors.BOLD}[7]{Colors.RESET} 🎨 Switch DLaunch Visual Theme (Ocean, OLED, Aurora, Nebula, Sunset)")
+        print(f"  {Colors.BOLD}[8]{Colors.RESET} 📺 Install SmartTube (Ad-Free YouTube with SponsorBlock)")
+        print(f"  {Colors.BOLD}[9]{Colors.RESET} 🔍 Rescan TV Hardware & Health Score")
+        print(f"  {Colors.BOLD}[10]{Colors.RESET} 🔄 Factory Restoration & Safety Recovery")
+        print(f"  {Colors.BOLD}[11]{Colors.RESET} 📤 Export TV Profile (Share with Community)")
         print(f"  {Colors.BOLD}[0]{Colors.RESET} ❌ Exit")
 
-        choice = input(f"\n{Colors.BOLD}Choose an option (0-10): {Colors.RESET}").strip()
+        choice = input(f"\n{Colors.BOLD}Choose an option (0-11): {Colors.RESET}").strip()
         if choice == "1":
             action_debloat(adb, profiler, auto_confirm=True, mode="disable")
             action_extreme_speed(adb, profiler, preset="5")
@@ -975,13 +1010,15 @@ Examples:
         elif choice == "6":
             action_install_dlaunch(adb, profiler)
         elif choice == "7":
-            action_install_smarttube(adb, profiler)
+            action_set_theme(adb)
         elif choice == "8":
+            action_install_smarttube(adb, profiler)
+        elif choice == "9":
             profiler.scan()
             profiler.print_summary()
-        elif choice == "9":
-            action_restore(adb, profiler)
         elif choice == "10":
+            action_restore(adb, profiler)
+        elif choice == "11":
             action_export_profile(adb, profiler)
         elif choice in ("0", "q", "exit"):
             print(f"\n{Colors.CYAN}Thank you for using UnbloatTV! Enjoy your fast, clean TV.{Colors.RESET}")

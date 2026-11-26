@@ -3,6 +3,7 @@ package com.dewzone.dlaunch;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import java.util.Calendar;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -23,6 +24,7 @@ public class PrefsManager {
     private static final String KEY_WALLPAPER_DIM = "key_wallpaper_dim";
     private static final String KEY_CARD_TRANSPARENCY = "key_card_transparency";
     private static final String KEY_SCREENSAVER_TIMEOUT = "key_screensaver_timeout";
+    private static final String KEY_OPEN_ON_START = "key_open_on_start";
 
     // Default accent colors
     public static final int COLOR_CYAN = Color.parseColor("#00E5FF");
@@ -63,7 +65,7 @@ public class PrefsManager {
             prefs.edit()
                 .putStringSet(KEY_FAVORITES, defaults)
                 .putInt(KEY_ACCENT_COLOR, COLOR_CYAN)
-                .putString(KEY_THEME, "nebula")
+                .putString(KEY_THEME, "ocean")
                 .putInt(KEY_COLUMNS, 0) // 0 = Auto
                 .putBoolean(KEY_SHOW_LABELS, true)
                 .putBoolean(KEY_SHOW_FAVORITES, true)
@@ -124,11 +126,37 @@ public class PrefsManager {
 
     // --- Theme ---
     public String getTheme() {
-        return prefs.getString(KEY_THEME, "nebula");
+        String theme = prefs.getString(KEY_THEME, "ocean");
+        if ("halloween".equalsIgnoreCase(theme) || "haunted".equalsIgnoreCase(theme)) {
+            // Auto-migrate away from Halloween if past seasonal dates
+            try {
+                Calendar cal = Calendar.getInstance();
+                int month = cal.get(Calendar.MONTH); // October is 9
+                int day = cal.get(Calendar.DAY_OF_MONTH);
+                boolean isSeason = (month == Calendar.OCTOBER && day >= 24) || (month == Calendar.NOVEMBER && day <= 2);
+                if (!isSeason) {
+                    setTheme("ocean");
+                    return "ocean";
+                }
+            } catch (Throwable ignored) {
+                setTheme("ocean");
+                return "ocean";
+            }
+        }
+        return theme;
     }
 
     public void setTheme(String theme) {
         prefs.edit().putString(KEY_THEME, theme).apply();
+    }
+
+    // --- Open on TV Boot / Start ---
+    public String getOpenOnStart() {
+        return prefs.getString(KEY_OPEN_ON_START, "");
+    }
+
+    public void setOpenOnStart(String target) {
+        prefs.edit().putString(KEY_OPEN_ON_START, target).apply();
     }
 
     // --- Grid Columns ---
