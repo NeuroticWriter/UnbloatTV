@@ -41,7 +41,10 @@ python3 tools/unbloat.py --smarttube
 # 8. Install DLaunch (Auto-Adjusting Minimalist TV Launcher)
 python3 tools/unbloat.py --dlaunch -y
 
-# 9. Full Factory Emergency Restoration
+# 9. Switch DLaunch Visual Theme over ADB (ocean, oled, nebula, aurora, sunset, obsidian)
+python3 tools/unbloat.py --theme ocean
+
+# 10. Full Factory Emergency Restoration
 python3 tools/unbloat.py --restore -y
 ```
 

@@ -76,12 +76,16 @@ UnbloatTV scans your TV hardware via ADB over local Wi-Fi, computes a **Real-Tim
 
 DLaunch (`com.dewzone.dlaunch`) is UnbloatTV's native, bespoke Android TV launcher engineered for speed and simplicity:
 
-* **Ultra-Lightweight Binary:** Only **33 KB** total APK size with zero external dependencies (compared to CleanYourTV's 240 KB–530 KB launcher and stock OEM launchers over 50 MB).
-* **Auto-Adjusting Grid Engine:** Dynamically calculates display resolution, density, and aspect ratio. Automatically configures 4 columns on 720p, 5 columns on 1080p, and 6 columns on 4K UHD so app cards never stretch, crop, or look microscopic.
-* **Glassmorphic D-Pad Remote Experience:** Ambient obsidian dark palette (`#080C14`), translucent glass cards, hardware-accelerated 1.09x scale-up animation with vivid cyan border glow on remote focus, and smooth marquee text scrolling.
-* **Top Status & Quick Action Shelf:** Live digital clock, formatted date, instant TV Inputs switcher (HDMI 1, HDMI 2, AV), and TV settings.
-* **Pinned Favorites Shelf:** Keep your daily streaming apps front and center. Long-press on remote to pin, unpin, hide, or inspect any app.
-* **Microsecond Response:** Launches in `<30ms` and operates at `<10 MB RAM`, freeing up maximum memory for 4K video playback.
+* **Ultra-Lightweight Binary:** Only **81 KB** total APK size with zero tracking/telemetry (compared to CleanYourTV's 430 KB launcher and bloated stock OEM launchers exceeding 50 MB).
+* **Auto-Adjusting Grid Engine:** Dynamically calculates display resolution, density, and aspect ratio. Automatically configures 4 columns on 720p, 5-6 columns on 1080p, and 6-7 columns on 4K UHD so app cards never stretch, crop, or look microscopic.
+* **Glassmorphic D-Pad Remote Experience:** Dynamic bilinear ambient glow extracted from the focused app icon in real time, 12-ring aura, frosted specular sheen, and zero double-lining.
+* **Real-Time Live Clock & Date Engine:** Integrated system `TextClock` and broadcast receiver for real-time date and time-of-day greetings (`GOOD MORNING`, `GOOD AFTERNOON`, `GOOD EVENING`).
+* **Active OLED Anti-Burn-In Drift:** Screensaver features an active 30-second multi-axis subtle drift engine preventing static pixel retention on OLED and QLED panels.
+* **Top Status & Quick Action Shelf:** Live digital clock, formatted date, instant TV Inputs switcher (HDMI 1, HDMI 2, AV, TV Tuner), Wi-Fi settings, and in-depth TV configuration.
+* **Pinned Favorites Dock Capsule:** Apple TV style floating squircle capsule. Long-press on remote to pin, unpin, hide, or inspect any app with elevated star badges that never shift card alignment.
+* **Open on TV Boot / Start Preference:** Directly launch into DLaunch Home, TV Inputs, or your favorite streaming app on power on.
+* **Instant ADB Theme Switcher:** Run `./unbloat.sh --theme <ocean|oled|nebula|aurora|sunset|obsidian>` to switch visual styles in 1 second over ADB.
+* **Microsecond Response:** Launches in `<30ms` and operates at `<12 MB RAM`, freeing up maximum memory for 4K video streaming.
 * **1-Click Installation:** Run `./unbloat.sh --dlaunch` to install, pre-compile to native ARM speed code, and switch your default home screen in seconds.
 
 ---
